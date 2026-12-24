@@ -10,7 +10,7 @@ struct DashboardMenuTests {
     func send_viewAppeared_loads_current_runner_and_runner_bundle_list_then_observes_streams() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         appState.withLock {
-            $0.runnerBundles.send(RunnerBundle(runner: .default, frame: .preset("cat-frame-0")))
+            $0.runnerSelections.send(RunnerSelection(normal: RunnerBundle(runner: .default, frame: .preset("cat-frame-0"))))
             $0.runnerBundleLists.send([RunnerBundle(runner: .default, frame: .preset("cat-frame-0"))])
         }
         let sut = DashboardMenu(.testDependencies(appStateClient: .testDependency(appState)))
@@ -18,7 +18,7 @@ struct DashboardMenuTests {
         #expect(sut.currentRunner == Runner.default)
         #expect(sut.runnerBundleList.map(\.runner) == [Runner.default])
         appState.withLock {
-            $0.runnerBundles.send(RunnerBundle(runner: Runner(kind: .dog), frame: .preset("dog-frame-0")))
+            $0.runnerSelections.send(RunnerSelection(normal: RunnerBundle(runner: Runner(kind: .dog), frame: .preset("dog-frame-0"))))
             $0.runnerBundleLists.send([RunnerBundle(runner: Runner(kind: .dog), frame: .preset("dog-frame-0"))])
         }
         await waitUntil { sut.currentRunner == Runner(kind: .dog) }
@@ -34,7 +34,7 @@ struct DashboardMenuTests {
         await sut.send(.viewAppeared)
         await sut.send(.viewDisappeared)
         appState.withLock {
-            $0.runnerBundles.send(RunnerBundle(runner: .default, frame: .preset("cat-frame-0")))
+            $0.runnerSelections.send(RunnerSelection(normal: RunnerBundle(runner: .default, frame: .preset("cat-frame-0"))))
         }
         try? await Task.sleep(for: .milliseconds(50))
         #expect(sut.currentRunner == nil)
@@ -65,6 +65,35 @@ struct DashboardMenuTests {
         await sut.send(.runnerPickerSelected(runner))
         #expect(sut.currentRunner == Runner.default)
         #expect(appState.withLock(\.runnerBundles.latestValue) == nil)
+    }
+
+    @MainActor @Test
+    func send_heavyLoadRunnerPickerSelected_updates_heavy_load_runner_only() async {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let sut = DashboardMenu(.testDependencies(appStateClient: .testDependency(appState)))
+        await sut.send(.runnerPickerSelected(.default))
+        await sut.send(.heavyLoadRunnerPickerSelected(Runner(kind: .dog)))
+        #expect(sut.currentRunner == .default)
+        #expect(sut.heavyLoadRunner == Runner(kind: .dog))
+        await sut.send(.heavyLoadRunnerPickerSelected(nil))
+        #expect(sut.heavyLoadRunner == nil)
+    }
+
+    @MainActor @Test
+    func send_heavyLoadThresholdPickerSelected_persists_threshold() async {
+        let callStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = DashboardMenu(.testDependencies(
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.set = { value, key in
+                    let entry = "set: \(key) = \(value ?? "nil")"
+                    callStack.withLock { $0.append(entry) }
+                }
+            }
+        ))
+        #expect(sut.heavyLoadThreshold == 95)
+        await sut.send(.heavyLoadThresholdPickerSelected(70))
+        #expect(sut.heavyLoadThreshold == 70)
+        #expect(callStack.withLock(\.self) == ["set: HEAVY_LOAD_THRESHOLD = 70"])
     }
 
     @MainActor @Test

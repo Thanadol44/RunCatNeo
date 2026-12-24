@@ -27,9 +27,14 @@ public enum RunnerKind: String, Sendable, Identifiable, CaseIterable {
     case newtonCradle = "newton-cradle"
     case engine = "engine"
     case mochi = "mochi"
-    case stormbreaker
+    case stormbreaker = "stormbreaker"
+    case stormbreakerOrange = "stormbreaker-orange"
 
     public var id: String { rawValue }
+
+    public var isStormbreaker: Bool {
+        self == .stormbreaker || self == .stormbreakerOrange
+    }
 
     var numberOfResources: Int {
         switch self {
@@ -42,6 +47,7 @@ public enum RunnerKind: String, Sendable, Identifiable, CaseIterable {
         case .engine: 10
         case .mochi: 5
         case .stormbreaker: 18
+        case .stormbreakerOrange: 12
         }
     }
 
@@ -57,6 +63,7 @@ public enum RunnerKind: String, Sendable, Identifiable, CaseIterable {
         case .engine: .ascending(n)
         case .mochi: .swing
         case .stormbreaker: .ascending(n)
+        case .stormbreakerOrange: .ascending(n)
         }
     }
 }

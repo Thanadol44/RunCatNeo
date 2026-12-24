@@ -75,11 +75,11 @@ public final class CustomRunnerSettings: Composable {
                 .filter(\.runner.isCustom) ?? []
 
         case let .removeCustomRunnerButtonTapped(runner):
-            guard let currentRunner = appStateClient.withLock(\.runnerBundles.latestValue)?.runner else {
+            guard let selection = appStateClient.withLock(\.runnerSelections.latestValue) else {
                 return
             }
             do {
-                guard currentRunner.id != runner.id else {
+                guard !selection.contains(runnerID: runner.id) else {
                     throw RCNError.customRunner(.runnerInUse)
                 }
                 customRunnerBundleList.removeAll { $0.id == runner.id }

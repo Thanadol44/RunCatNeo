@@ -7,41 +7,37 @@ import Testing
 
 struct StormbreakerTests {
     @Test
-    func thresholdsHoldGoldAcrossBriefDipsAndMissingSamples() {
-        var load = StormbreakerLoad()
-        let samples: [(Double?, StormbreakerLoad.Stage)] = [
-            (0, .blue), (94, .blue), (95, .blue), (94, .blue), (95, .blue),
-            (nil, .blue), (95, .blue), (95, .gold), (90, .gold), (89.9, .gold),
-            (91, .gold), (5, .gold), (12, .blue)
-        ]
-        for (percent, expected) in samples {
-            load.sample(percent: percent)
-            #expect(load.stage == expected)
+    func bundled_artwork_matches_frame_counts_of_both_kinds() throws {
+        let url = URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .appending(path: "../../../../RunCatNeo/Stormbreaker.plist")
+            .standardizedFileURL
+        let sut = StormbreakerFrames(propertyList: try Data(contentsOf: url))
+        for kind in RunnerKind.allCases.filter(\.isStormbreaker) {
+            #expect(sut.frames[kind]?.count == Runner(kind: kind).resourceNames().count)
         }
     }
 
     @Test
-    func changingLoadOnlyAffectsTheSelectedStormbreaker() throws {
-        let state = AllocatedUnfairLock<AppState>(initialState: .init())
-        let deps = AppDependencies.testDependencies(appStateClient: .testDependency(state))
-        let frames = Dictionary(uniqueKeysWithValues: StormbreakerLoad.Stage.allCases.map { stage in
-            (stage, [Frame.custom(Data(stage.rawValue.utf8))])
-        })
-        let service = RunnerService(deps, stormbreaker: StormbreakerFrames(frames: frames))
-        let axe = Runner(kind: .stormbreaker)
-        #expect(!axe.isTemplate)
-        #expect(axe.resourceNames().count == 18)
-        try service.update(runner: axe)
-        service.updateStormbreaker(cpuPercent: 50)
-        #expect(state.withLock(\.runnerBundles.latestValue) == RunnerBundle(runner: axe, frames: frames[.blue]!))
-        service.updateStormbreaker(cpuPercent: 98)
-        service.updateStormbreaker(cpuPercent: 99)
-        #expect(state.withLock(\.runnerBundles.latestValue) == RunnerBundle(runner: axe, frames: frames[.gold]!))
-        try service.update(runner: .default)
-        service.updateStormbreaker(cpuPercent: 25)
-        service.updateStormbreaker(cpuPercent: 25)
-        #expect(state.withLock(\.runnerBundles.latestValue)?.runner == .default)
-        try service.update(runner: axe)
-        #expect(state.withLock(\.runnerBundles.latestValue) == RunnerBundle(runner: axe, frames: frames[.blue]!))
+    func updateCPULoad_switches_between_blue_and_orange_artwork() throws {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let blue = RunnerBundle(runner: Runner(kind: .stormbreaker), frames: [.custom(Data("blue".utf8))])
+        let orange = RunnerBundle(runner: Runner(kind: .stormbreakerOrange), frames: [.custom(Data("orange".utf8))])
+        let sut = RunnerService(
+            .testDependencies(appStateClient: .testDependency(appState)),
+            stormbreaker: StormbreakerFrames(frames: [
+                .stormbreaker: [.custom(Data("blue".utf8))],
+                .stormbreakerOrange: [.custom(Data("orange".utf8))],
+            ])
+        )
+        try sut.update(runner: blue.runner)
+        try sut.update(heavyLoadRunner: orange.runner)
+        #expect(appState.withLock(\.runnerBundles.latestValue) == blue)
+        sut.updateCPULoad(percent: 99)
+        sut.updateCPULoad(percent: 99)
+        #expect(appState.withLock(\.runnerBundles.latestValue) == orange)
+        sut.updateCPULoad(percent: 10)
+        sut.updateCPULoad(percent: 10)
+        #expect(appState.withLock(\.runnerBundles.latestValue) == blue)
     }
 }

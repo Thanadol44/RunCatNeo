@@ -2,15 +2,19 @@
 
 ## Stormbreaker fork
 
-fork นี้เพิ่ม runner ขวาน Stormbreaker ที่เปลี่ยนสีตาม CPU อยู่ใน branch `feature/stormbreaker-cpu`
+fork นี้เลือก runner แยกกันได้ระหว่างช่วงปกติกับช่วงที่ CPU โหลดหนัก และเพิ่ม runner ขวาน Stormbreaker สีฟ้ากับสีส้ม อยู่ใน branch `feature/stormbreaker-cpu`
 
-| CPU | ภาพ |
-|---|---|
-| ปกติ | ฟ้า (18 เฟรม) |
-| 95% ขึ้นไป 2 ครั้งติด | ทอง (12 เฟรม) |
-| หลังเป็นทอง ต่ำกว่า 90% 2 ครั้งติด | กลับเป็นฟ้า |
+ตั้งค่าได้จากเมนูใน dashboard
 
-ความเร็วของภาพเปลี่ยนตาม CPU เหมือน runner อื่น
+| เมนู | ความหมาย | ค่าเริ่มต้น |
+|---|---|---|
+| Runner | runner ช่วงปกติ | Stormbreaker Blue |
+| Runner Under Heavy Load | runner ช่วงโหลดหนัก หรือ Same as Runner ถ้าไม่อยากให้สลับ | Stormbreaker Orange |
+| Heavy Load Threshold | CPU ที่นับว่าโหลดหนัก เลือกได้ 30–95% | 95% |
+
+ใช้ custom runner ได้ทั้งสองช่อง ต้องถึงเกณฑ์ 2 ครั้งติดจึงสลับ และต่ำกว่าเกณฑ์เกิน 5% 2 ครั้งติดจึงกลับ
+
+ความเร็วของภาพเปลี่ยนตาม CPU เหมือนเดิม
 
 ### วิธีรัน
 
@@ -25,12 +29,13 @@ open RunCatNeo/RunCatNeo.xcodeproj
 
 ### ไฟล์ที่เกี่ยวข้อง
 
-- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue` และ `gold`)
-- `LocalPackage/Sources/DataSource/Entities/Runner/StormbreakerLoad.swift` เกณฑ์ CPU และจำนวนเฟรม
+- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue` และ `orange`)
+- `LocalPackage/Sources/DataSource/Entities/Metrics/CPULoad.swift` เกณฑ์ CPU
+- `LocalPackage/Sources/Model/Services/RunnerService.swift` สลับ runner ตามโหลด
 - `LocalPackage/Sources/Model/Services/StormbreakerFrames.swift` โหลดภาพจาก plist
 - `LocalPackage/Tests/ModelTests/ServiceTests/StormbreakerTests.swift` เทสต์
 
-> สถานะ: ยังไม่ได้ลอง build แอปและรันเทสต์ทั้งหมด
+> สถานะ: เทสต์ของ `DataSource` และ `Model` ผ่านหมด (รันบนสำเนาที่ปรับให้ใช้กับ Command Line Tools) แต่ยังไม่ได้ลอง build และเปิดแอปจริงด้วย Xcode
 
 ---
 

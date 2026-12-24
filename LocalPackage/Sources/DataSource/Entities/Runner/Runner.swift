@@ -37,7 +37,7 @@ public struct Runner: Sendable, Hashable, Identifiable {
 
     public init(kind: RunnerKind) {
         id = kind.id
-        isTemplate = kind != .stormbreaker
+        isTemplate = !kind.isStormbreaker
         frameOrder = kind.frameOrder
         source = .builtIn(kind)
     }

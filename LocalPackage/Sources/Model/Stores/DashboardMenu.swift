@@ -27,6 +27,7 @@ public final class DashboardMenu: Composable {
     private let appStateClient: AppStateClient
     private let nsAppClient: NSAppClient
     private let nsWorkspaceClient: NSWorkspaceClient
+    private let userDefaultsRepository: UserDefaultsRepository
     private let logService: LogService
     private let runnerService: RunnerService
 
@@ -34,6 +35,8 @@ public final class DashboardMenu: Composable {
 
     public var appName: String
     public var currentRunner: Runner?
+    public var heavyLoadRunner: Runner?
+    public var heavyLoadThreshold: Int
     public var runnerBundleList: [RunnerBundle]
     public let isPreview = ProcessInfo.isPreview
     public let action: (Action) async -> Void
@@ -42,16 +45,21 @@ public final class DashboardMenu: Composable {
         _ appDependencies: AppDependencies,
         appName: String? = nil,
         currentRunner: Runner? = nil,
+        heavyLoadRunner: Runner? = nil,
+        heavyLoadThreshold: Int? = nil,
         runnerBundleList: [RunnerBundle] = [],
         action: @escaping (Action) async -> Void = { _ in }
     ) {
         self.appStateClient = appDependencies.appStateClient
         self.nsAppClient = appDependencies.nsAppClient
         self.nsWorkspaceClient = appDependencies.nsWorkspaceClient
+        self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
         self.logService = .init(appDependencies)
         self.runnerService = .init(appDependencies)
         self.appName = appName ?? appStateClient.withLock(\.name)
         self.currentRunner = currentRunner
+        self.heavyLoadRunner = heavyLoadRunner
+        self.heavyLoadThreshold = heavyLoadThreshold ?? userDefaultsRepository.heavyLoadThreshold
         self.runnerBundleList = runnerBundleList
         self.action = action
     }
@@ -59,17 +67,17 @@ public final class DashboardMenu: Composable {
     public func reduce(_ action: Action) async {
         switch action {
         case .viewAppeared:
-            if let runnerBundle = appStateClient.withLock(\.runnerBundles.latestValue) {
-                currentRunner = runnerBundle.runner
+            if let selection = appStateClient.withLock(\.runnerSelections.latestValue) {
+                update(runnerSelection: selection)
             }
             runnerBundleList = appStateClient.withLock(\.runnerBundleLists.latestValue) ?? []
             task?.cancel()
             task = Task.immediate { [weak self, appStateClient] in
                 await withTaskGroup { group in
                     group.addImmediateTask {
-                        let stream = appStateClient.withLock(\.runnerBundles.stream)
+                        let stream = appStateClient.withLock(\.runnerSelections.stream)
                         for await value in stream {
-                            self?.updateCurrentRunner(from: value)
+                            self?.update(runnerSelection: value)
                         }
                     }
                     group.addImmediateTask {
@@ -93,6 +101,18 @@ public final class DashboardMenu: Composable {
             } catch {
                 logService.error(.switchingRunnerFailed(error))
             }
+
+        case let .heavyLoadRunnerPickerSelected(runner):
+            do {
+                try runnerService.update(heavyLoadRunner: runner)
+                heavyLoadRunner = runner
+            } catch {
+                logService.error(.switchingRunnerFailed(error))
+            }
+
+        case let .heavyLoadThresholdPickerSelected(threshold):
+            heavyLoadThreshold = threshold
+            userDefaultsRepository.heavyLoadThreshold = threshold
 
         case let .settingsButtonTapped(openSettings):
             nsAppClient.activate(true)
@@ -126,8 +146,9 @@ public final class DashboardMenu: Composable {
         }
     }
 
-    private func updateCurrentRunner(from runnerBundle: RunnerBundle) {
-        currentRunner = runnerBundle.runner
+    private func update(runnerSelection: RunnerSelection) {
+        currentRunner = runnerSelection.normal.runner
+        heavyLoadRunner = runnerSelection.heavyLoad?.runner
     }
 
     private func update(runnerBundleList: [RunnerBundle]) {
@@ -138,6 +159,8 @@ public final class DashboardMenu: Composable {
         case viewAppeared
         case viewDisappeared
         case runnerPickerSelected(Runner?)
+        case heavyLoadRunnerPickerSelected(Runner?)
+        case heavyLoadThresholdPickerSelected(Int)
         case settingsButtonTapped(OpenSettingsActionWrapper)
         case activityMonitorButtonTapped
         case aboutButtonTapped(AttributedString)

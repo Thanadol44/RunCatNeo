@@ -43,25 +43,58 @@ struct MenuView: View {
         return attributedString
     }
 
+    private var runnerPickerItems: some View {
+        ForEach(store.runnerBundleList) { runnerBundle in
+            Label {
+                Text(runnerBundle.runner.formatted)
+            } icon: {
+                runnerBundle.thumbnail
+            }
+            .tag(Optional(runnerBundle.runner))
+        }
+    }
+
     var body: some View {
         Menu {
             Picker(selection: Binding<Runner?>(
                 get: { store.currentRunner },
                 asyncSet: { await store.send(.runnerPickerSelected($0)) }
             )) {
-                ForEach(store.runnerBundleList) { runnerBundle in
-                    Label {
-                        Text(runnerBundle.runner.formatted)
-                    } icon: {
-                        runnerBundle.thumbnail
-                    }
-                    .tag(runnerBundle.runner)
-                }
+                runnerPickerItems
             } label: {
                 Label {
                     Text("runner", bundle: .module)
                 } icon: {
                     Image(systemName: "pawprint.fill")
+                }
+            }
+            Picker(selection: Binding<Runner?>(
+                get: { store.heavyLoadRunner },
+                asyncSet: { await store.send(.heavyLoadRunnerPickerSelected($0)) }
+            )) {
+                Text("sameAsRunner", bundle: .module)
+                    .tag(Runner?.none)
+                runnerPickerItems
+            } label: {
+                Label {
+                    Text("heavyLoadRunner", bundle: .module)
+                } icon: {
+                    Image(systemName: "flame.fill")
+                }
+            }
+            Picker(selection: Binding<Int>(
+                get: { store.heavyLoadThreshold },
+                asyncSet: { await store.send(.heavyLoadThresholdPickerSelected($0)) }
+            )) {
+                ForEach(CPULoad.selectableThresholds, id: \.self) { threshold in
+                    Text(Double(threshold) / 100.0, format: .percent)
+                        .tag(threshold)
+                }
+            } label: {
+                Label {
+                    Text("heavyLoadThreshold", bundle: .module)
+                } icon: {
+                    Image(systemName: "gauge.with.dots.needle.67percent")
                 }
             }
             Divider()

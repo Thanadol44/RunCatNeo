@@ -228,6 +228,101 @@ struct RunnerServiceTests {
     }
 
     @Test
+    func updateCPULoad_switches_between_selected_runners_at_stored_threshold() throws {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let sut = RunnerService(.testDependencies(
+            appStateClient: .testDependency(appState),
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.integer = { $0 == "HEAVY_LOAD_THRESHOLD" ? 50 : 0 }
+            }
+        ))
+        try sut.update(runner: Runner(kind: .cat))
+        try sut.update(heavyLoadRunner: Runner(kind: .dog))
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == Runner(kind: .cat))
+        sut.updateCPULoad(percent: 60)
+        sut.updateCPULoad(percent: 60)
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == Runner(kind: .dog))
+        try sut.update(runner: Runner(kind: .mochi))
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == Runner(kind: .dog))
+        sut.updateCPULoad(percent: 10)
+        sut.updateCPULoad(percent: 10)
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == Runner(kind: .mochi))
+    }
+
+    @Test
+    func update_heavyLoadRunner_with_nil_keeps_normal_runner_under_heavy_load() throws {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let setCallStack = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = RunnerService(.testDependencies(
+            appStateClient: .testDependency(appState),
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.set = { value, key in
+                    let entry = "set: \(key) = \(value ?? "nil")"
+                    setCallStack.withLock { $0.append(entry) }
+                }
+            }
+        ))
+        try sut.update(runner: .default)
+        try sut.update(heavyLoadRunner: Runner(kind: .dog))
+        sut.updateCPULoad(percent: 99)
+        sut.updateCPULoad(percent: 99)
+        try sut.update(heavyLoadRunner: nil)
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == .default)
+        #expect(setCallStack.withLock(\.self) == [
+            "set: RUNNER_ID = cat",
+            "set: HEAVY_LOAD_RUNNER_ID = dog",
+            "set: HEAVY_LOAD_RUNNER_ID = ",
+        ])
+    }
+
+    @Test
+    func setup_restores_heavy_load_runner_stored_in_user_defaults() throws {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let sut = RunnerService(.testDependencies(
+            appStateClient: .testDependency(appState),
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.string = { $0 == "HEAVY_LOAD_RUNNER_ID" ? "dog" : "cat" }
+            }
+        ))
+        try sut.setup()
+        let selection = appState.withLock(\.runnerSelections.latestValue)
+        #expect(selection?.normal.runner == Runner(kind: .cat))
+        #expect(selection?.heavyLoad?.runner == Runner(kind: .dog))
+    }
+
+    @Test
+    func update_customRunner_refreshes_heavy_load_selection() throws {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let json = """
+            [
+              {
+                "id": "custom-runner",
+                "name": "Custom Runner",
+                "isTemplate": false,
+                "frameOrder": [0]
+              }
+            ]
+            """
+        let sut = RunnerService(.testDependencies(
+            appStateClient: .testDependency(appState),
+            dataClient: testDependency(of: DataClient.self) {
+                $0.read = { url in
+                    url.hasPathSuffix("CUSTOM_RUNNERS.json") ? Data(json.utf8) : Data("frame".utf8)
+                }
+            },
+            fileManagerClient: testDependency(of: FileManagerClient.self) {
+                $0.fileExists = { _ in true }
+            }
+        ))
+        try sut.update(runner: .default)
+        try sut.update(heavyLoadRunner: Runner(id: "custom-runner", name: "Custom Runner", isTemplate: false, frameOrder: .custom([0])))
+        let renamedRunner = Runner(id: "custom-runner", name: "Renamed", isTemplate: false, frameOrder: .custom([0]))
+        try sut.update(customRunner: renamedRunner, with: [])
+        #expect(appState.withLock(\.runnerSelections.latestValue)?.heavyLoad?.runner == renamedRunner)
+        #expect(appState.withLock(\.runnerBundles.latestValue)?.runner == .default)
+    }
+
+    @Test
     func updateRunnerSpeed_sends_speed_proportional_to_cpu_usage() {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let sut = RunnerService(.testDependencies(appStateClient: .testDependency(appState)))
@@ -511,7 +606,7 @@ struct RunnerServiceTests {
             """
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let oldRunner = Runner(id: "custom-runner", name: "Custom Runner", isTemplate: false, frameOrder: .custom([0, 1]))
-        appState.withLock { $0.runnerBundles.send(RunnerBundle(runner: oldRunner, frames: [.custom(Data()), .custom(Data())])) }
+        appState.withLock { $0.runnerSelections.send(RunnerSelection(normal: RunnerBundle(runner: oldRunner, frames: [.custom(Data()), .custom(Data())]))) }
         let sut = RunnerService(.testDependencies(
             appStateClient: .testDependency(appState),
             dataClient: testDependency(of: DataClient.self) {

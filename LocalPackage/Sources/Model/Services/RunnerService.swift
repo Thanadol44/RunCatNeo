@@ -50,31 +50,66 @@ struct RunnerService {
         }
     }
 
-    func update(runner: Runner) throws {
-        if runner.source == .builtIn(.stormbreaker) {
-            try appStateClient.withLock { state in
-                guard let frames = stormbreaker.frames[state.stormbreakerLoad.stage] else {
-                    throw RCNError.customRunner(.loadingFailed)
-                }
-                state.runnerBundles.send(RunnerBundle(runner: runner, frames: frames))
+    private func prepareRunnerBundle(of runner: Runner) throws -> RunnerBundle {
+        if case let .builtIn(kind) = runner.source, kind.isStormbreaker {
+            guard let frames = stormbreaker.frames[kind] else {
+                throw RCNError.customRunner(.loadingFailed)
             }
-            userDefaultsRepository.runnerID = runner.id
-            return
+            return RunnerBundle(runner: runner, frames: frames)
         }
         let frames = try runner.resourceNames().map {
             try prepareFrame(of: runner, with: $0)
         }
-        let runnerBundle = RunnerBundle(runner: runner, frames: frames)
+        return RunnerBundle(runner: runner, frames: frames)
+    }
+
+    func update(runner: Runner) throws {
+        let runnerBundle = try prepareRunnerBundle(of: runner)
         userDefaultsRepository.runnerID = runner.id
-        appStateClient.send(\.runnerBundles, runnerBundle)
+        appStateClient.withLock { state in
+            var selection = state.runnerSelections.latestValue ?? RunnerSelection(normal: runnerBundle)
+            selection.normal = runnerBundle
+            apply(selection, to: &state)
+        }
+    }
+
+    func update(heavyLoadRunner runner: Runner?) throws {
+        let runnerBundle = try runner.map(prepareRunnerBundle(of:))
+        userDefaultsRepository.heavyLoadRunnerID = runner?.id
+        appStateClient.withLock { state in
+            guard var selection = state.runnerSelections.latestValue else { return }
+            selection.heavyLoad = runnerBundle
+            apply(selection, to: &state)
+        }
+    }
+
+    private func apply(_ selection: RunnerSelection, to state: inout AppState) {
+        state.runnerSelections.send(selection)
+        sendDisplayedRunnerBundle(in: &state)
+    }
+
+    private func sendDisplayedRunnerBundle(in state: inout AppState) {
+        guard let runnerBundle = state.runnerSelections.latestValue?.runnerBundle(for: state.cpuLoad.stage),
+              runnerBundle != state.runnerBundles.latestValue else {
+            return
+        }
+        state.runnerBundles.send(runnerBundle)
+    }
+
+    private func findRunner(of id: Runner.ID) -> Runner? {
+        if let kind = RunnerKind(rawValue: id) {
+            Runner(kind: kind)
+        } else {
+            applicationSupportRepository.loadCustomRunner(of: id)
+        }
     }
 
     func loadRunnerBundleList() {
         var runners = RunnerKind.allCases.map(Runner.init(kind:))
         runners.append(contentsOf: applicationSupportRepository.loadCustomRunners())
         let runnerBundles = runners.map { runner in
-            if runner.source == .builtIn(.stormbreaker) {
-                return RunnerBundle(runner: runner, frame: stormbreaker.frames[.blue]?.first ?? .broken)
+            if case let .builtIn(kind) = runner.source, kind.isStormbreaker {
+                return RunnerBundle(runner: runner, frame: stormbreaker.frames[kind]?.first ?? .broken)
             }
             guard let name = runner.resourceNames().first,
                   let frame = try? prepareFrame(of: runner, with: name) else {
@@ -86,32 +121,25 @@ struct RunnerService {
     }
 
     func setup() throws {
-        let runnerID = userDefaultsRepository.runnerID
-        let runner = if let kind = RunnerKind(rawValue: runnerID) {
-            Runner(kind: kind)
-        } else if let runner = applicationSupportRepository.loadCustomRunner(of: runnerID) {
-            runner
-        } else {
-            Runner.default
-        }
+        let runner = findRunner(of: userDefaultsRepository.runnerID) ?? .default
         do {
             try update(runner: runner)
         } catch {
             try update(runner: .default)
         }
+        if let heavyLoadRunner = userDefaultsRepository.heavyLoadRunnerID.flatMap(findRunner(of:)) {
+            try? update(heavyLoadRunner: heavyLoadRunner)
+        }
         loadRunnerBundleList()
     }
 
-    func updateStormbreaker(cpuPercent: Double?) {
+    func updateCPULoad(percent: Double?) {
+        let threshold = userDefaultsRepository.heavyLoadThreshold
         appStateClient.withLock { state in
-            let previous = state.stormbreakerLoad.stage
-            state.stormbreakerLoad.sample(percent: cpuPercent)
-            let next = state.stormbreakerLoad.stage
-            guard next != previous,
-                  let runner = state.runnerBundles.latestValue?.runner,
-                  runner.source == .builtIn(.stormbreaker),
-                  let frames = stormbreaker.frames[next] else { return }
-            state.runnerBundles.send(RunnerBundle(runner: runner, frames: frames))
+            let previousStage = state.cpuLoad.stage
+            state.cpuLoad.sample(percent: percent, threshold: threshold)
+            guard state.cpuLoad.stage != previousStage else { return }
+            sendDisplayedRunnerBundle(in: &state)
         }
     }
 
@@ -184,8 +212,12 @@ struct RunnerService {
         staleResourceNames.forEach {
             applicationSupportRepository.delete(directory: runner.id, fileName: $0, fileType: .png)
         }
-        if appStateClient.withLock(\.runnerBundles.latestValue)?.runner.id == runner.id {
+        let selection = appStateClient.withLock(\.runnerSelections.latestValue)
+        if selection?.normal.id == runner.id {
             try update(runner: runner)
+        }
+        if selection?.heavyLoad?.id == runner.id {
+            try update(heavyLoadRunner: runner)
         }
         loadRunnerBundleList()
     }

@@ -28,6 +28,24 @@ public struct UserDefaultsRepository: Sendable {
         nonmutating set { userDefaultsClient.set(newValue, .runnerID) }
     }
 
+    public var heavyLoadRunnerID: Runner.ID? {
+        get {
+            guard let id = userDefaultsClient.string(.heavyLoadRunnerID), !id.isEmpty else {
+                return nil
+            }
+            return id
+        }
+        nonmutating set { userDefaultsClient.set(newValue ?? "", .heavyLoadRunnerID) }
+    }
+
+    public var heavyLoadThreshold: Int {
+        get {
+            let threshold = userDefaultsClient.integer(.heavyLoadThreshold)
+            return CPULoad.selectableThresholds.contains(threshold) ? threshold : CPULoad.defaultThreshold
+        }
+        nonmutating set { userDefaultsClient.set(newValue, .heavyLoadThreshold) }
+    }
+
     public var speedDecreasesUnderLoad: Bool {
         get { userDefaultsClient.bool(.speedDecreasesUnderLoad) }
         nonmutating set { userDefaultsClient.set(newValue, .speedDecreasesUnderLoad) }
@@ -126,6 +144,7 @@ public struct UserDefaultsRepository: Sendable {
         }
         userDefaultsClient.register([
             .runnerID: RunnerKind.stormbreaker.id,
+            .heavyLoadRunnerID: RunnerKind.stormbreakerOrange.id,
             .speedDecreasesUnderLoad: false,
             .isFlippedHorizontally: false,
             .usesAccentColor: false,
