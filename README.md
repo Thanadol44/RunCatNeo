@@ -48,6 +48,16 @@ RunCat Neo ที่เพิ่มขวาน Stormbreaker ซึ่งเป�
 
 แอปแบ่งเฟรมเป็น 5 ช่วงใกล้เคียงกัน เช่น 30 เฟรม ได้ระดับละ 6 เฟรม แนะนำอย่างน้อย 20 เฟรม ถ้าน้อยกว่า 5 เฟรมจะไม่แบ่ง
 
+### ใช้ runner จาก Runner Gallery ทางการ
+
+1. เปิด [Runner Gallery](https://runcat-dev.github.io/RunnerGallery/) แล้วดาวน์โหลดไฟล์ ZIP ของ runner ที่ต้องการ
+2. ในหน้าตั้งค่า runner ของแอป กด **Import from ZIP**
+3. เลือกใช้ได้เหมือน custom runner ทั่วไป ถ้าติ๊ก **Split Custom Runner Frames by CPU Level** แอปจะแบ่งเฟรมตามระดับ CPU
+
+ภาพส่วนมากใน gallery เป็นลูปท่าเดียว ไม่ได้เรียงจากเบาไปหนัก การแบ่งระดับจึงอาจเห็นเป็นคนละช่วงของท่าเท่านั้น
+
+Runner Gallery ใช้สัญญาอนุญาต [Apache-2.0](https://github.com/runcat-dev/RunnerGallery/blob/main/LICENSE) ถ้าจะนำไฟล์ภาพไปแจกต่อหรือใส่ใน repo ต้องทำตามเงื่อนไข เช่น แนบสัญญาอนุญาตและคงเครดิตไว้
+
 ### สำหรับคนแก้โค้ด
 
 - `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue1`–`blue5` และ `gold`)
