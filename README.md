@@ -1,5 +1,39 @@
 # RunCat Neo
 
+## Stormbreaker fork
+
+fork นี้เพิ่ม runner ขวาน Stormbreaker ที่เปลี่ยนสีตาม CPU อยู่ใน branch `feature/stormbreaker-cpu`
+
+| CPU | ภาพ |
+|---|---|
+| ปกติ | ฟ้า (18 เฟรม) |
+| 95% ขึ้นไป 2 ครั้งติด | ทอง (12 เฟรม) |
+| หลังเป็นทอง ต่ำกว่า 90% 2 ครั้งติด | กลับเป็นฟ้า |
+
+ความเร็วของภาพเปลี่ยนตาม CPU เหมือน runner อื่น
+
+### วิธีรัน
+
+ต้องใช้ macOS 26 ขึ้นไป และ Xcode 27.2 ขึ้นไป
+
+```bash
+git clone -b feature/stormbreaker-cpu https://github.com/Thanadol44/RunCatNeo.git
+open RunCatNeo/RunCatNeo.xcodeproj
+```
+
+จากนั้นเลือก scheme `RunCatNeo` แล้วกด Run แอปชื่อ **RunCat Stormbreaker** ตั้งค่าให้ sign ในเครื่อง จึงไม่ต้องมี development team
+
+### ไฟล์ที่เกี่ยวข้อง
+
+- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue` และ `gold`)
+- `LocalPackage/Sources/DataSource/Entities/Runner/StormbreakerLoad.swift` เกณฑ์ CPU และจำนวนเฟรม
+- `LocalPackage/Sources/Model/Services/StormbreakerFrames.swift` โหลดภาพจาก plist
+- `LocalPackage/Tests/ModelTests/ServiceTests/StormbreakerTests.swift` เทสต์
+
+> สถานะ: ยังไม่ได้ลอง build แอปและรันเทสต์ทั้งหมด
+
+---
+
 **A cute running cat animation on your macOS menubar.**
 
 > [!CAUTION]
