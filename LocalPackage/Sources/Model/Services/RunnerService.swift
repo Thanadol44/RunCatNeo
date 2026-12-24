@@ -89,11 +89,20 @@ struct RunnerService {
     }
 
     private func sendDisplayedRunnerBundle(in state: inout AppState) {
-        guard let runnerBundle = state.runnerSelections.latestValue?.runnerBundle(for: state.cpuLoad.stage),
-              runnerBundle != state.runnerBundles.latestValue else {
+        guard let selected = state.runnerSelections.latestValue?.runnerBundle(for: state.cpuLoad.stage) else {
             return
         }
+        let runnerBundle = applyingLoadLevel(state.cpuLoad.level, to: selected)
+        guard runnerBundle != state.runnerBundles.latestValue else { return }
         state.runnerBundles.send(runnerBundle)
+    }
+
+    private func applyingLoadLevel(_ level: Int, to runnerBundle: RunnerBundle) -> RunnerBundle {
+        guard runnerBundle.runner.source == .builtIn(.stormbreaker),
+              stormbreaker.blueLevels.indices.contains(level) else {
+            return runnerBundle
+        }
+        return RunnerBundle(runner: runnerBundle.runner, frames: stormbreaker.blueLevels[level])
     }
 
     private func findRunner(of id: Runner.ID) -> Runner? {
@@ -137,8 +146,9 @@ struct RunnerService {
         let threshold = userDefaultsRepository.heavyLoadThreshold
         appStateClient.withLock { state in
             let previousStage = state.cpuLoad.stage
+            let previousLevel = state.cpuLoad.level
             state.cpuLoad.sample(percent: percent, threshold: threshold)
-            guard state.cpuLoad.stage != previousStage else { return }
+            guard state.cpuLoad.stage != previousStage || state.cpuLoad.level != previousLevel else { return }
             sendDisplayedRunnerBundle(in: &state)
         }
     }

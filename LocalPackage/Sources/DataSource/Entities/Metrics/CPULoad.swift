@@ -18,9 +18,11 @@
 public struct CPULoad: Sendable {
     public static let selectableThresholds = Array(stride(from: 30, through: 95, by: 5))
     public static let defaultThreshold = 95
+    public static let levelCount = 5
     private static let recoveryMargin = 5
 
     public private(set) var stage = Stage.normal
+    public private(set) var level = 0
     private var pendingTransition = false
 
     public init() {}
@@ -31,6 +33,7 @@ public struct CPULoad: Sendable {
             pendingTransition = false
             return
         }
+        level = Int(min(max(percent, .zero), 99.0)) * Self.levelCount / 100
         let crossing = switch stage {
         case .normal: percent >= Double(threshold)
         case .heavy: percent < Double(threshold - Self.recoveryMargin)

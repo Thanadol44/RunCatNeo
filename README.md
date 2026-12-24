@@ -16,6 +16,8 @@ fork นี้เลือก runner แยกกันได้ระหว่�
 
 ความเร็วของภาพเปลี่ยนตาม CPU เหมือนเดิม
 
+Stormbreaker Blue มี 5 ระดับตาม CPU (ทุก 20%) และจะสลับเป็น runner ช่วงโหลดหนักเมื่อถึง Heavy Load Threshold ถ้าตั้ง threshold ต่ำ จะเห็นระดับฟ้าไม่ครบ
+
 ### วิธีรัน
 
 ต้องใช้ macOS 26 ขึ้นไป และ Xcode 27.2 ขึ้นไป
@@ -29,7 +31,7 @@ open RunCatNeo/RunCatNeo.xcodeproj
 
 ### ไฟล์ที่เกี่ยวข้อง
 
-- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue` และ `orange`)
+- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue1`–`blue5` และ `orange`)
 - `LocalPackage/Sources/DataSource/Entities/Metrics/CPULoad.swift` เกณฑ์ CPU
 - `LocalPackage/Sources/Model/Services/RunnerService.swift` สลับ runner ตามโหลด
 - `LocalPackage/Sources/Model/Services/StormbreakerFrames.swift` โหลดภาพจาก plist

@@ -29,14 +29,21 @@ struct StormbreakerFrames: Sendable {
         return Self(propertyList: data)
     }()
 
-    init(frames: [RunnerKind: [Frame]]) {
+    let blueLevels: [[Frame]]
+
+    init(frames: [RunnerKind: [Frame]], blueLevels: [[Frame]] = []) {
         self.frames = frames
+        self.blueLevels = blueLevels
     }
 
     init(propertyList data: Data) {
         let assets = (try? PropertyListDecoder().decode([String: [Data]].self, from: data)) ?? [:]
-        frames = [RunnerKind.stormbreaker: "blue", .stormbreakerOrange: "orange"].compactMapValues { key in
-            assets[key]?.map(Frame.custom)
+        let levels = (1 ... CPULoad.levelCount).compactMap { number in
+            assets["blue\(number)"]?.map(Frame.custom)
         }
+        var frames = [RunnerKind: [Frame]]()
+        frames[.stormbreaker] = levels.first
+        frames[.stormbreakerOrange] = assets["orange"]?.map(Frame.custom)
+        self.init(frames: frames, blueLevels: levels.count == CPULoad.levelCount ? levels : [])
     }
 }
