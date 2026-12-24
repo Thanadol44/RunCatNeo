@@ -19,6 +19,7 @@
  */
 
 public enum UpdateInterval: Int, Sendable, Identifiable, CaseIterable {
+    case oneSecond = 1
     case threeSeconds = 3
     case fiveSeconds = 5
     case tenSeconds = 10

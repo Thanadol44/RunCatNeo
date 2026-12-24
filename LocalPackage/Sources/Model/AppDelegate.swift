@@ -73,6 +73,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                     let stream = systemInfoObserverClient.systemInfoStream()
                     for await value in stream {
                         systemMetricsService.updateMetrics(from: value)
+                        runnerService.updateStormbreaker(cpuPercent: value.cpuInfo?.percentage.value)
                         runnerService.updateRunnerSpeed(from: value.cpuInfo)
                     }
                 }

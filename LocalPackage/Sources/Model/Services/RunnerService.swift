@@ -28,8 +28,10 @@ struct RunnerService {
     private let uuidClient: UUIDClient
     private let applicationSupportRepository: ApplicationSupportRepository
     private let userDefaultsRepository: UserDefaultsRepository
+    private let stormbreaker: StormbreakerFrames
 
-    init(_ appDependencies: AppDependencies) {
+    init(_ appDependencies: AppDependencies, stormbreaker: StormbreakerFrames = .bundled) {
+        self.stormbreaker = stormbreaker
         appStateClient = appDependencies.appStateClient
         uuidClient = appDependencies.uuidClient
         applicationSupportRepository = .init(appDependencies.dataClient, appDependencies.fileManagerClient)
@@ -49,6 +51,16 @@ struct RunnerService {
     }
 
     func update(runner: Runner) throws {
+        if runner.source == .builtIn(.stormbreaker) {
+            try appStateClient.withLock { state in
+                guard let frames = stormbreaker.frames[state.stormbreakerLoad.stage] else {
+                    throw RCNError.customRunner(.loadingFailed)
+                }
+                state.runnerBundles.send(RunnerBundle(runner: runner, frames: frames))
+            }
+            userDefaultsRepository.runnerID = runner.id
+            return
+        }
         let frames = try runner.resourceNames().map {
             try prepareFrame(of: runner, with: $0)
         }
@@ -61,6 +73,9 @@ struct RunnerService {
         var runners = RunnerKind.allCases.map(Runner.init(kind:))
         runners.append(contentsOf: applicationSupportRepository.loadCustomRunners())
         let runnerBundles = runners.map { runner in
+            if runner.source == .builtIn(.stormbreaker) {
+                return RunnerBundle(runner: runner, frame: stormbreaker.frames[.blue1]?.first ?? .broken)
+            }
             guard let name = runner.resourceNames().first,
                   let frame = try? prepareFrame(of: runner, with: name) else {
                 return RunnerBundle(runner: runner, frame: .broken)
@@ -85,6 +100,19 @@ struct RunnerService {
             try update(runner: .default)
         }
         loadRunnerBundleList()
+    }
+
+    func updateStormbreaker(cpuPercent: Double?) {
+        appStateClient.withLock { state in
+            let previous = state.stormbreakerLoad.stage
+            state.stormbreakerLoad.sample(percent: cpuPercent)
+            let next = state.stormbreakerLoad.stage
+            guard next != previous,
+                  let runner = state.runnerBundles.latestValue?.runner,
+                  runner.source == .builtIn(.stormbreaker),
+                  let frames = stormbreaker.frames[next] else { return }
+            state.runnerBundles.send(RunnerBundle(runner: runner, frames: frames))
+        }
     }
 
     func updateRunnerSpeed(from cpuInfo: CPUInfo?) {

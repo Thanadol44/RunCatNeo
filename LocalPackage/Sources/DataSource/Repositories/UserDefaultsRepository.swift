@@ -125,11 +125,11 @@ public struct UserDefaultsRepository: Sendable {
             userDefaultsClient.removePersistentDomain(Bundle.main.bundleIdentifier!)
         }
         userDefaultsClient.register([
-            .runnerID: RunnerKind.cat.id,
+            .runnerID: RunnerKind.stormbreaker.id,
             .speedDecreasesUnderLoad: false,
             .isFlippedHorizontally: false,
             .usesAccentColor: false,
-            .updateInterval: UpdateInterval.default.rawValue,
+            .updateInterval: UpdateInterval.oneSecond.rawValue,
             .notifiesNewRunners: true,
         ])
         if ProcessInfo.needsShowAllData {
