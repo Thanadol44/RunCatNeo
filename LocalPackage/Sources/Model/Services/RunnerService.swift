@@ -74,7 +74,7 @@ struct RunnerService {
         runners.append(contentsOf: applicationSupportRepository.loadCustomRunners())
         let runnerBundles = runners.map { runner in
             if runner.source == .builtIn(.stormbreaker) {
-                return RunnerBundle(runner: runner, frame: stormbreaker.frames[.blue1]?.first ?? .broken)
+                return RunnerBundle(runner: runner, frame: stormbreaker.frames[.blue]?.first ?? .broken)
             }
             guard let name = runner.resourceNames().first,
                   let frame = try? prepareFrame(of: runner, with: name) else {
