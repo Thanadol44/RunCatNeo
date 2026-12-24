@@ -2,14 +2,14 @@
 
 ## Stormbreaker fork
 
-fork นี้เลือก runner แยกกันได้ระหว่างช่วงปกติกับช่วงที่ CPU โหลดหนัก และเพิ่ม runner ขวาน Stormbreaker สีฟ้ากับสีส้ม อยู่ใน branch `feature/stormbreaker-cpu`
+fork นี้เลือก runner แยกกันได้ระหว่างช่วงปกติกับช่วงที่ CPU โหลดหนัก และเพิ่ม runner ขวาน Stormbreaker สีฟ้ากับสีทอง อยู่ใน branch `feature/stormbreaker-cpu`
 
 ตั้งค่าได้จากเมนูใน dashboard
 
 | เมนู | ความหมาย | ค่าเริ่มต้น |
 |---|---|---|
 | Runner | runner ช่วงปกติ | Stormbreaker Blue |
-| Runner Under Heavy Load | runner ช่วงโหลดหนัก หรือ Same as Runner ถ้าไม่อยากให้สลับ | Stormbreaker Orange |
+| Runner Under Heavy Load | runner ช่วงโหลดหนัก หรือ Same as Runner ถ้าไม่อยากให้สลับ | Stormbreaker Gold |
 | Heavy Load Threshold | CPU ที่นับว่าโหลดหนัก เลือกได้ 30–95% | 95% |
 
 ใช้ custom runner ได้ทั้งสองช่อง ต้องถึงเกณฑ์ 2 ครั้งติดจึงสลับ และต่ำกว่าเกณฑ์เกิน 5% 2 ครั้งติดจึงกลับ
@@ -31,7 +31,7 @@ open RunCatNeo/RunCatNeo.xcodeproj
 
 ### ไฟล์ที่เกี่ยวข้อง
 
-- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue1`–`blue5` และ `orange`)
+- `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue1`–`blue5` และ `gold`)
 - `LocalPackage/Sources/DataSource/Entities/Metrics/CPULoad.swift` เกณฑ์ CPU
 - `LocalPackage/Sources/Model/Services/RunnerService.swift` สลับ runner ตามโหลด
 - `LocalPackage/Sources/Model/Services/StormbreakerFrames.swift` โหลดภาพจาก plist

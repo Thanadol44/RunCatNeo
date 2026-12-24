@@ -144,7 +144,7 @@ public struct UserDefaultsRepository: Sendable {
         }
         userDefaultsClient.register([
             .runnerID: RunnerKind.stormbreaker.id,
-            .heavyLoadRunnerID: RunnerKind.stormbreakerOrange.id,
+            .heavyLoadRunnerID: RunnerKind.stormbreakerGold.id,
             .speedDecreasesUnderLoad: false,
             .isFlippedHorizontally: false,
             .usesAccentColor: false,

@@ -34,23 +34,23 @@ struct StormbreakerTests {
     }
 
     @Test
-    func updateCPULoad_switches_between_blue_and_orange_artwork() throws {
+    func updateCPULoad_switches_between_blue_and_gold_artwork() throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let blue = RunnerBundle(runner: Runner(kind: .stormbreaker), frames: [.custom(Data("blue".utf8))])
-        let orange = RunnerBundle(runner: Runner(kind: .stormbreakerOrange), frames: [.custom(Data("orange".utf8))])
+        let gold = RunnerBundle(runner: Runner(kind: .stormbreakerGold), frames: [.custom(Data("gold".utf8))])
         let sut = RunnerService(
             .testDependencies(appStateClient: .testDependency(appState)),
             stormbreaker: StormbreakerFrames(frames: [
                 .stormbreaker: [.custom(Data("blue".utf8))],
-                .stormbreakerOrange: [.custom(Data("orange".utf8))],
+                .stormbreakerGold: [.custom(Data("gold".utf8))],
             ])
         )
         try sut.update(runner: blue.runner)
-        try sut.update(heavyLoadRunner: orange.runner)
+        try sut.update(heavyLoadRunner: gold.runner)
         #expect(appState.withLock(\.runnerBundles.latestValue) == blue)
         sut.updateCPULoad(percent: 99)
         sut.updateCPULoad(percent: 99)
-        #expect(appState.withLock(\.runnerBundles.latestValue) == orange)
+        #expect(appState.withLock(\.runnerBundles.latestValue) == gold)
         sut.updateCPULoad(percent: 10)
         sut.updateCPULoad(percent: 10)
         #expect(appState.withLock(\.runnerBundles.latestValue) == blue)

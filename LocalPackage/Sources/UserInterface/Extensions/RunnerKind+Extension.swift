@@ -41,8 +41,8 @@ extension RunnerKind {
             String(localized: "mochi", table: "RunnerNames", bundle: .module)
         case .stormbreaker:
             "Stormbreaker Blue"
-        case .stormbreakerOrange:
-            "Stormbreaker Orange"
+        case .stormbreakerGold:
+            "Stormbreaker Gold"
         }
     }
 }

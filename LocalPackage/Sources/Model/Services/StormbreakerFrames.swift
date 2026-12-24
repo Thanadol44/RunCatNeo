@@ -43,7 +43,7 @@ struct StormbreakerFrames: Sendable {
         }
         var frames = [RunnerKind: [Frame]]()
         frames[.stormbreaker] = levels.first
-        frames[.stormbreakerOrange] = assets["orange"]?.map(Frame.custom)
+        frames[.stormbreakerGold] = assets["gold"]?.map(Frame.custom)
         self.init(frames: frames, blueLevels: levels.count == CPULoad.levelCount ? levels : [])
     }
 }
