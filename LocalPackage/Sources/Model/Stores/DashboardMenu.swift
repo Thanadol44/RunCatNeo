@@ -30,6 +30,7 @@ public final class DashboardMenu: Composable {
     private let userDefaultsRepository: UserDefaultsRepository
     private let logService: LogService
     private let runnerService: RunnerService
+    private let officialUpdateService: OfficialUpdateService
 
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -56,6 +57,7 @@ public final class DashboardMenu: Composable {
         self.userDefaultsRepository = .init(appDependencies.userDefaultsClient)
         self.logService = .init(appDependencies)
         self.runnerService = .init(appDependencies)
+        self.officialUpdateService = .init(appDependencies)
         self.appName = appName ?? appStateClient.withLock(\.name)
         self.currentRunner = currentRunner
         self.heavyLoadRunner = heavyLoadRunner
@@ -118,6 +120,11 @@ public final class DashboardMenu: Composable {
             nsAppClient.activate(true)
             openSettings()
 
+        case let .officialUpdateButtonTapped(messages):
+            let message = await officialUpdateMessage(from: messages)
+            nsAppClient.activate(true)
+            nsAppClient.runAlert(messages.title, message)
+
         case .activityMonitorButtonTapped:
             guard let url = nsWorkspaceClient.urlForApplication(.activityMonitor) else { return }
             nsWorkspaceClient.openApplication(url, .init())
@@ -146,6 +153,15 @@ public final class DashboardMenu: Composable {
         }
     }
 
+    private func officialUpdateMessage(from messages: OfficialUpdateMessages) async -> String {
+        do {
+            let count = try await officialUpdateService.countNewCommits()
+            return count == .zero ? messages.upToDate : String(format: messages.availableFormat, count)
+        } catch {
+            return messages.failed
+        }
+    }
+
     private func update(runnerSelection: RunnerSelection) {
         currentRunner = runnerSelection.normal.runner
         heavyLoadRunner = runnerSelection.heavyLoad?.runner
@@ -162,6 +178,7 @@ public final class DashboardMenu: Composable {
         case heavyLoadRunnerPickerSelected(Runner?)
         case heavyLoadThresholdPickerSelected(Int)
         case settingsButtonTapped(OpenSettingsActionWrapper)
+        case officialUpdateButtonTapped(OfficialUpdateMessages)
         case activityMonitorButtonTapped
         case aboutButtonTapped(AttributedString)
         case openSourceLicenseButtonTapped(OpenWindowActionWrapper)

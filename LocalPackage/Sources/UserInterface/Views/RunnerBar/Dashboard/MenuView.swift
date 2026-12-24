@@ -43,6 +43,15 @@ struct MenuView: View {
         return attributedString
     }
 
+    private var officialUpdateMessages: OfficialUpdateMessages {
+        OfficialUpdateMessages(
+            title: String(localized: "officialUpdate", bundle: .module),
+            upToDate: String(localized: "officialUpdateUpToDate", bundle: .module),
+            availableFormat: String(localized: "officialUpdateAvailable", bundle: .module),
+            failed: String(localized: "officialUpdateFailed", bundle: .module)
+        )
+    }
+
     private var runnerPickerItems: some View {
         ForEach(store.runnerBundleList) { runnerBundle in
             Label {
@@ -107,6 +116,17 @@ struct MenuView: View {
                     Text("settings", bundle: .module)
                 } icon: {
                     Image(systemName: "gear")
+                }
+            }
+            Button {
+                Task {
+                    await store.send(.officialUpdateButtonTapped(officialUpdateMessages))
+                }
+            } label: {
+                Label {
+                    Text("checkOfficialUpdate", bundle: .module)
+                } icon: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
                 }
             }
             Button {

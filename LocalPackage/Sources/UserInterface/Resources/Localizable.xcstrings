@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "checkOfficialUpdate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Official Updates"
+          }
+        }
+      }
+    },
+    "officialUpdate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Official RunCat Neo"
+          }
+        }
+      }
+    },
+    "officialUpdateUpToDate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new changes from the official repository."
+          }
+        }
+      }
+    },
+    "officialUpdateAvailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The official repository has %lld new commits. Ask your AI assistant to merge upstream/main."
+          }
+        }
+      }
+    },
+    "officialUpdateFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not check for updates. Check your connection and try again later."
+          }
+        }
+      }
+    },
     "%lldseconds" : {
       "comment" : "A picker item that lets the user select the frequency at which the app updates. The argument is the number of seconds between updates.",
       "localizations" : {

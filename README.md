@@ -18,6 +18,12 @@ fork นี้เลือก runner แยกกันได้ระหว่�
 
 Stormbreaker Blue มี 5 ระดับตาม CPU (ทุก 20%) และจะสลับเป็น runner ช่วงโหลดหนักเมื่อถึง Heavy Load Threshold ถ้าตั้ง threshold ต่ำ จะเห็นระดับฟ้าไม่ครบ
 
+### เช็คอัปเดตจากต้นทาง
+
+เมนูใน dashboard มีปุ่ม **Check Official Updates** ซึ่งแจ้งอย่างเดียวว่า `runcat-dev/RunCatNeo` มี commit ใหม่หรือไม่ ไม่อัปเดตเอง
+
+เมื่อรวม `upstream/main` แล้ว ต้องเปลี่ยน `mergedCommit` ใน `LocalPackage/Sources/DataSource/Entities/OfficialRepository.swift` เป็น commit ล่าสุดที่รวมเข้ามา (`git rev-parse upstream/main`)
+
 ### วิธีรัน
 
 ต้องใช้ macOS 26 ขึ้นไป และ Xcode 27.2 ขึ้นไป

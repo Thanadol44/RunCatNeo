@@ -27,6 +27,33 @@ struct DashboardMenuTests {
         await sut.send(.viewDisappeared)
     }
 
+    @MainActor @Test(arguments: [
+        (200, #"{"ahead_by":0}"#, "latest"),
+        (200, #"{"ahead_by":3}"#, "3 new"),
+        (403, #"{"ahead_by":3}"#, "failed"),
+        (200, "{}", "failed"),
+    ])
+    func send_officialUpdateButtonTapped_reports_the_result(statusCode: Int, body: String, expected: String) async {
+        let messages = AllocatedUnfairLock<[String]>(initialState: [])
+        let sut = DashboardMenu(
+            .testDependencies(
+                nsAppClient: testDependency(of: NSAppClient.self) {
+                    $0.runAlert = { _, message in messages.withLock { $0.append(message) } }
+                },
+                urlSessionClient: testDependency(of: URLSessionClient.self) {
+                    $0.data = { url in
+                        let response = HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil)!
+                        return (Data(body.utf8), response)
+                    }
+                }
+            )
+        )
+        await sut.send(.officialUpdateButtonTapped(
+            OfficialUpdateMessages(title: "title", upToDate: "latest", availableFormat: "%lld new", failed: "failed")
+        ))
+        #expect(messages.withLock(\.self) == [expected])
+    }
+
     @MainActor @Test
     func send_viewDisappeared_stops_observing_runner_streams() async {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())

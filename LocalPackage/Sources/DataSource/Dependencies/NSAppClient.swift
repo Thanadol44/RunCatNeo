@@ -24,16 +24,24 @@ public struct NSAppClient: DependencyClient {
     public var activate: @MainActor @Sendable (Bool) -> Void
     public var terminate: @MainActor @Sendable (Any?) -> Void
     public var orderFrontStandardAboutPanel: @MainActor @Sendable ([NSApplication.AboutPanelOptionKey: Any]) -> Void
+    public var runAlert: @MainActor @Sendable (String, String) -> Void
 
     public static let liveValue = Self(
         activate: { NSApp.activate(ignoringOtherApps: $0) },
         terminate: { NSApp.terminate($0) },
-        orderFrontStandardAboutPanel: { NSApp.orderFrontStandardAboutPanel(options: $0) }
+        orderFrontStandardAboutPanel: { NSApp.orderFrontStandardAboutPanel(options: $0) },
+        runAlert: {
+            let alert = NSAlert()
+            alert.messageText = $0
+            alert.informativeText = $1
+            alert.runModal()
+        }
     )
 
     public static let testValue = Self(
         activate: { _ in },
         terminate: { _ in },
-        orderFrontStandardAboutPanel: { _ in }
+        orderFrontStandardAboutPanel: { _ in },
+        runAlert: { _, _ in }
     )
 }
