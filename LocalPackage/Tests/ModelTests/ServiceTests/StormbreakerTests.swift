@@ -19,7 +19,7 @@ struct StormbreakerTests {
         #expect(sut.blueLevels.map(\.count) == Array(repeating: 18, count: CPULoad.levelCount))
     }
 
-    @Test(arguments: [(0.0, 0), (19.9, 0), (20.0, 1), (45.0, 2), (60.0, 3), (80.0, 4)])
+    @Test(arguments: [(0.0, 0), (14.9, 0), (15.0, 1), (36.0, 2), (45.0, 3), (60.0, 4)])
     func updateCPULoad_shows_the_blue_artwork_of_the_load_level(percent: Double, level: Int) throws {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let levels = (0 ..< CPULoad.levelCount).map { [Frame.custom(Data([UInt8($0)]))] }
@@ -56,7 +56,7 @@ struct StormbreakerTests {
         #expect(appState.withLock(\.runnerBundles.latestValue) == blue)
     }
 
-    @Test(arguments: [(true, 0.0, 0 ..< 6), (true, 45.0, 12 ..< 18), (true, 90.0, 24 ..< 30), (false, 45.0, 0 ..< 30)])
+    @Test(arguments: [(true, 0.0, 0 ..< 6), (true, 36.0, 12 ..< 18), (true, 90.0, 24 ..< 30), (false, 45.0, 0 ..< 30)])
     func custom_runner_frames_are_split_by_load_level_when_enabled(isOn: Bool, percent: Double, expected: Range<Int>) {
         let appState = AllocatedUnfairLock<AppState>(initialState: .init())
         let runner = Runner(id: "custom", name: "Custom", isTemplate: false, frameOrder: .custom(Array(0 ..< 30)))
