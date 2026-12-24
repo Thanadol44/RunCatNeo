@@ -38,6 +38,7 @@ public final class DashboardMenu: Composable {
     public var currentRunner: Runner?
     public var heavyLoadRunner: Runner?
     public var heavyLoadThreshold: Int
+    public var splitsFramesByLoadLevel: Bool
     public var runnerBundleList: [RunnerBundle]
     public let isPreview = ProcessInfo.isPreview
     public let action: (Action) async -> Void
@@ -62,6 +63,7 @@ public final class DashboardMenu: Composable {
         self.currentRunner = currentRunner
         self.heavyLoadRunner = heavyLoadRunner
         self.heavyLoadThreshold = heavyLoadThreshold ?? userDefaultsRepository.heavyLoadThreshold
+        self.splitsFramesByLoadLevel = userDefaultsRepository.splitsFramesByLoadLevel
         self.runnerBundleList = runnerBundleList
         self.action = action
     }
@@ -115,6 +117,10 @@ public final class DashboardMenu: Composable {
         case let .heavyLoadThresholdPickerSelected(threshold):
             heavyLoadThreshold = threshold
             userDefaultsRepository.heavyLoadThreshold = threshold
+
+        case let .splitsFramesByLoadLevelToggled(isOn):
+            splitsFramesByLoadLevel = isOn
+            runnerService.update(splitsFramesByLoadLevel: isOn)
 
         case let .settingsButtonTapped(openSettings):
             nsAppClient.activate(true)
@@ -177,6 +183,7 @@ public final class DashboardMenu: Composable {
         case runnerPickerSelected(Runner?)
         case heavyLoadRunnerPickerSelected(Runner?)
         case heavyLoadThresholdPickerSelected(Int)
+        case splitsFramesByLoadLevelToggled(Bool)
         case settingsButtonTapped(OpenSettingsActionWrapper)
         case officialUpdateButtonTapped(OfficialUpdateMessages)
         case activityMonitorButtonTapped

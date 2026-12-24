@@ -39,13 +39,13 @@ struct OnboardingServiceTests {
     }
 
     @Test
-    func needsOnboarding_returns_false_when_mac_has_no_display_cutout() {
+    func needsOnboarding_returns_true_when_mac_has_no_display_cutout() {
         let sut = OnboardingService(.testDependencies(
             deviceModelClient: testDependency(of: DeviceModelClient.self) {
                 $0.current = { .Macintosh(.iMac4_1) }
             }
         ))
-        #expect(!sut.needsOnboarding())
+        #expect(sut.needsOnboarding())
     }
 
     @Test

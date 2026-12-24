@@ -55,4 +55,25 @@ struct StormbreakerTests {
         sut.updateCPULoad(percent: 10)
         #expect(appState.withLock(\.runnerBundles.latestValue) == blue)
     }
+
+    @Test(arguments: [(true, 0.0, 0 ..< 6), (true, 45.0, 12 ..< 18), (true, 90.0, 24 ..< 30), (false, 45.0, 0 ..< 30)])
+    func custom_runner_frames_are_split_by_load_level_when_enabled(isOn: Bool, percent: Double, expected: Range<Int>) {
+        let appState = AllocatedUnfairLock<AppState>(initialState: .init())
+        let runner = Runner(id: "custom", name: "Custom", isTemplate: false, frameOrder: .custom(Array(0 ..< 30)))
+        let frames = (0 ..< 30).map { Frame.custom(Data([UInt8($0)])) }
+        appState.withLock {
+            $0.runnerSelections.send(RunnerSelection(normal: RunnerBundle(runner: runner, frames: frames)))
+        }
+        let sut = RunnerService(.testDependencies(
+            appStateClient: .testDependency(appState),
+            userDefaultsClient: testDependency(of: UserDefaultsClient.self) {
+                $0.bool = { _ in isOn }
+                $0.integer = { _ in 95 }
+            }
+        ))
+        sut.updateCPULoad(percent: percent)
+        sut.update(splitsFramesByLoadLevel: isOn)
+        let expectedBundle = RunnerBundle(runner: runner, frames: Array(frames[expected]))
+        #expect(appState.withLock(\.runnerBundles.latestValue) == expectedBundle)
+    }
 }

@@ -106,6 +106,16 @@ struct MenuView: View {
                     Image(systemName: "gauge.with.dots.needle.67percent")
                 }
             }
+            Toggle(isOn: Binding<Bool>(
+                get: { store.splitsFramesByLoadLevel },
+                asyncSet: { await store.send(.splitsFramesByLoadLevelToggled($0)) }
+            )) {
+                Label {
+                    Text("splitsFramesByLoadLevel", bundle: .module)
+                } icon: {
+                    Image(systemName: "square.stack.3d.up.fill")
+                }
+            }
             Divider()
             Button {
                 Task {

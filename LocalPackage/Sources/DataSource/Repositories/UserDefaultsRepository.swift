@@ -38,6 +38,11 @@ public struct UserDefaultsRepository: Sendable {
         nonmutating set { userDefaultsClient.set(newValue ?? "", .heavyLoadRunnerID) }
     }
 
+    public var splitsFramesByLoadLevel: Bool {
+        get { userDefaultsClient.bool(.splitsFramesByLoadLevel) }
+        nonmutating set { userDefaultsClient.set(newValue, .splitsFramesByLoadLevel) }
+    }
+
     public var heavyLoadThreshold: Int {
         get {
             let threshold = userDefaultsClient.integer(.heavyLoadThreshold)

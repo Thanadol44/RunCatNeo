@@ -2,48 +2,59 @@
 
 ## Stormbreaker fork
 
-fork นี้เลือก runner แยกกันได้ระหว่างช่วงปกติกับช่วงที่ CPU โหลดหนัก และเพิ่ม runner ขวาน Stormbreaker สีฟ้ากับสีทอง อยู่ใน branch `feature/stormbreaker-cpu`
+RunCat Neo ที่เพิ่มขวาน Stormbreaker ซึ่งเปลี่ยนตามการทำงานของ CPU อยู่ใน branch `feature/stormbreaker-cpu`
 
-ตั้งค่าได้จากเมนูใน dashboard
-
-| เมนู | ความหมาย | ค่าเริ่มต้น |
-|---|---|---|
-| Runner | runner ช่วงปกติ | Stormbreaker Blue |
-| Runner Under Heavy Load | runner ช่วงโหลดหนัก หรือ Same as Runner ถ้าไม่อยากให้สลับ | Stormbreaker Gold |
-| Heavy Load Threshold | CPU ที่นับว่าโหลดหนัก เลือกได้ 30–95% | 95% |
-
-ใช้ custom runner ได้ทั้งสองช่อง ต้องถึงเกณฑ์ 2 ครั้งติดจึงสลับ และต่ำกว่าเกณฑ์เกิน 5% 2 ครั้งติดจึงกลับ
-
-ความเร็วของภาพเปลี่ยนตาม CPU เหมือนเดิม
-
-Stormbreaker Blue มี 5 ระดับตาม CPU (ทุก 20%) และจะสลับเป็น runner ช่วงโหลดหนักเมื่อถึง Heavy Load Threshold ถ้าตั้ง threshold ต่ำ จะเห็นระดับฟ้าไม่ครบ
-
-### เช็คอัปเดตจากต้นทาง
-
-เมนูใน dashboard มีปุ่ม **Check Official Updates** ซึ่งแจ้งอย่างเดียวว่า `runcat-dev/RunCatNeo` มี commit ใหม่หรือไม่ ไม่อัปเดตเอง
-
-เมื่อรวม `upstream/main` แล้ว ต้องเปลี่ยน `mergedCommit` ใน `LocalPackage/Sources/DataSource/Entities/OfficialRepository.swift` เป็น commit ล่าสุดที่รวมเข้ามา (`git rev-parse upstream/main`)
-
-### วิธีรัน
+### ติดตั้ง
 
 ต้องใช้ macOS 26 ขึ้นไป และ Xcode 27.2 ขึ้นไป
 
-```bash
-git clone -b feature/stormbreaker-cpu https://github.com/Thanadol44/RunCatNeo.git
-open RunCatNeo/RunCatNeo.xcodeproj
-```
+1. เปิด Terminal แล้วรัน
 
-จากนั้นเลือก scheme `RunCatNeo` แล้วกด Run แอปชื่อ **RunCat Stormbreaker** ตั้งค่าให้ sign ในเครื่อง จึงไม่ต้องมี development team
+   ```bash
+   git clone -b feature/stormbreaker-cpu https://github.com/Thanadol44/RunCatNeo.git
+   open RunCatNeo/RunCatNeo.xcodeproj
+   ```
 
-### ไฟล์ที่เกี่ยวข้อง
+2. รอ Xcode โหลด package ให้เสร็จ ถ้าถามเรื่อง plugin **LicenseList** ให้กด **Trust & Enable**
+3. เลือก scheme **RunCatNeo** และ **My Mac** แล้วกด Run (Cmd+R) ไม่ต้องมี development team
+4. ไอคอนขวานจะอยู่บน menu bar และมีหน้าต่างอธิบายสั้น ๆ ในครั้งแรก
+
+ถ้าจะใช้โดยไม่ต้องเปิด Xcode ให้กด **Product → Show Build Folder in Finder** แล้วลาก **RunCat Stormbreaker** จาก `Products/Debug` ไปไว้ใน Applications
+
+### ใช้งาน
+
+กดไอคอนขวาน แล้วเปิดเมนู ☰
+
+| เมนู | ความหมาย | ค่าเริ่มต้น |
+|---|---|---|
+| Runner | ภาพช่วงปกติ | Stormbreaker Blue |
+| Runner Under Heavy Load | ภาพช่วงโหลดหนัก หรือ Same as Runner ถ้าไม่อยากให้สลับ | Stormbreaker Gold |
+| Heavy Load Threshold | CPU ที่นับว่าโหลดหนัก (30–95%) | 95% |
+| Split Custom Runner Frames by CPU Level | แบ่งเฟรมของ custom runner ตามระดับ CPU | ปิด |
+| Check Official Updates | ดูว่า RunCat Neo ต้นทางมีของใหม่หรือไม่ (ไม่อัปเดตเอง) | |
+
+**ระดับของ Stormbreaker Blue:** 0–19%, 20–39%, 40–59%, 60–79% และ 80% ขึ้นไป
+
+**การสลับเป็นโหลดหนัก:** ต้องถึงเกณฑ์ 2 ครั้งติด และกลับเมื่อต่ำกว่าเกณฑ์เกิน 5% 2 ครั้งติด ถ้าตั้งเกณฑ์ต่ำ จะเห็นระดับฟ้าไม่ครบ
+
+ความเร็วของภาพเปลี่ยนตาม CPU ด้วย
+
+### ใช้ runner ของตัวเองให้ไล่ระดับ
+
+1. สร้าง custom runner ในหน้าตั้งค่า เรียงเฟรมจากระดับต่ำไปสูง (สูงสุด 30 เฟรม)
+2. เลือกตัวนั้นในช่อง **Runner**
+3. ตั้ง **Runner Under Heavy Load** เป็น **Same as Runner**
+4. ติ๊ก **Split Custom Runner Frames by CPU Level**
+
+แอปแบ่งเฟรมเป็น 5 ช่วงใกล้เคียงกัน เช่น 30 เฟรม ได้ระดับละ 6 เฟรม แนะนำอย่างน้อย 20 เฟรม ถ้าน้อยกว่า 5 เฟรมจะไม่แบ่ง
+
+### สำหรับคนแก้โค้ด
 
 - `RunCatNeo/Stormbreaker.plist` ภาพทุกเฟรม (key `blue1`–`blue5` และ `gold`)
 - `LocalPackage/Sources/DataSource/Entities/Metrics/CPULoad.swift` เกณฑ์ CPU
-- `LocalPackage/Sources/Model/Services/RunnerService.swift` สลับ runner ตามโหลด
+- `LocalPackage/Sources/Model/Services/RunnerService.swift` สลับและแบ่งเฟรมตามโหลด
 - `LocalPackage/Sources/Model/Services/StormbreakerFrames.swift` โหลดภาพจาก plist
-- `LocalPackage/Tests/ModelTests/ServiceTests/StormbreakerTests.swift` เทสต์
-
-> สถานะ: เทสต์ของ `DataSource` และ `Model` ผ่านหมด (รันบนสำเนาที่ปรับให้ใช้กับ Command Line Tools) แต่ยังไม่ได้ลอง build และเปิดแอปจริงด้วย Xcode
+- เมื่อรวม `upstream/main` แล้ว ต้องเปลี่ยน `mergedCommit` ใน `LocalPackage/Sources/DataSource/Entities/OfficialRepository.swift` เป็นผลของ `git rev-parse upstream/main`
 
 ---
 

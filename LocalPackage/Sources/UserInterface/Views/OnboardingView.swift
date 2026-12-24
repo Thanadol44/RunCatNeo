@@ -36,6 +36,21 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 12) {
                 Label {
+                    Text("stormbreakerGuideLevels", bundle: .module)
+                } icon: {
+                    Image(systemName: "bolt.fill")
+                }
+                Label {
+                    Text("stormbreakerGuideMenu", bundle: .module)
+                } icon: {
+                    Image(systemName: "list.bullet")
+                }
+                Label {
+                    Text("stormbreakerGuideCustomRunner", bundle: .module)
+                } icon: {
+                    Image(systemName: "square.stack.3d.up.fill")
+                }
+                Label {
                     Text("onboardingMenuBarApp", bundle: .module)
                 } icon: {
                     Image(systemName: "menubar.rectangle")

@@ -24,6 +24,7 @@ extension String {
     static let hasShownOnboarding = "HAS_SHOWN_ONBOARDING"
     static let heavyLoadRunnerID = "HEAVY_LOAD_RUNNER_ID"
     static let heavyLoadThreshold = "HEAVY_LOAD_THRESHOLD"
+    static let splitsFramesByLoadLevel = "SPLITS_FRAMES_BY_LOAD_LEVEL"
     static let isFlippedHorizontally = "IS_FLIPPED_HORIZONTALLY"
     static let latestKnownRunnerReleasedDate = "LATEST_KNOWN_RUNNER_RELEASED_DATE"
     static let metricsBarConfiguration = "METRICS_BAR_CONFIGURATION"

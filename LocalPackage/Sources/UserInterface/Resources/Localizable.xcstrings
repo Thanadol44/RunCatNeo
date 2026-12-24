@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "stormbreakerGuideLevels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขวานเปลี่ยนตาม CPU: สีฟ้า 5 ระดับ และเป็นสีทองเมื่อโหลดหนัก"
+          }
+        }
+      }
+    },
+    "stormbreakerGuideMenu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งค่าได้ในเมนู ☰ ของ dashboard: Runner, Runner Under Heavy Load และ Heavy Load Threshold"
+          }
+        }
+      }
+    },
+    "stormbreakerGuideCustomRunner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ runner ของตัวเอง: อัปโหลดเฟรมเรียงจากต่ำไปสูง (แนะนำ 30) เลือกใน Runner, ตั้ง Runner Under Heavy Load เป็น Same as Runner แล้วติ๊ก Split Custom Runner Frames by CPU Level"
+          }
+        }
+      }
+    },
+    "splitsFramesByLoadLevel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split Custom Runner Frames by CPU Level"
+          }
+        }
+      }
+    },
     "checkOfficialUpdate" : {
       "localizations" : {
         "en" : {

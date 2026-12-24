@@ -34,6 +34,6 @@ struct OnboardingService {
         if ProcessInfo.alwaysShowsOnboarding {
             return true
         }
-        return deviceModelClient.current()?.displayCutout != nil && !userDefaultsRepository.hasShownOnboarding
+        return deviceModelClient.current() != nil && !userDefaultsRepository.hasShownOnboarding
     }
 }

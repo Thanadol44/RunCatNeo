@@ -89,12 +89,26 @@ struct RunnerService {
     }
 
     private func sendDisplayedRunnerBundle(in state: inout AppState) {
-        guard let selected = state.runnerSelections.latestValue?.runnerBundle(for: state.cpuLoad.stage) else {
-            return
+        guard let selection = state.runnerSelections.latestValue else { return }
+        let selected = selection.runnerBundle(for: state.cpuLoad.stage)
+        let runnerBundle = if selected.runner.isCustom, selected.runner == selection.normal.runner {
+            splittingFrames(of: selected, level: state.cpuLoad.level)
+        } else {
+            applyingLoadLevel(state.cpuLoad.level, to: selected)
         }
-        let runnerBundle = applyingLoadLevel(state.cpuLoad.level, to: selected)
         guard runnerBundle != state.runnerBundles.latestValue else { return }
         state.runnerBundles.send(runnerBundle)
+    }
+
+    private func splittingFrames(of runnerBundle: RunnerBundle, level: Int) -> RunnerBundle {
+        guard userDefaultsRepository.splitsFramesByLoadLevel,
+              case let .keyFrameAnimation(frames) = runnerBundle.displayFormat,
+              frames.count >= CPULoad.levelCount else {
+            return runnerBundle
+        }
+        let start = level * frames.count / CPULoad.levelCount
+        let end = (level + 1) * frames.count / CPULoad.levelCount
+        return RunnerBundle(runner: runnerBundle.runner, frames: Array(frames[start ..< end]))
     }
 
     private func applyingLoadLevel(_ level: Int, to runnerBundle: RunnerBundle) -> RunnerBundle {
@@ -140,6 +154,13 @@ struct RunnerService {
             try? update(heavyLoadRunner: heavyLoadRunner)
         }
         loadRunnerBundleList()
+    }
+
+    func update(splitsFramesByLoadLevel: Bool) {
+        userDefaultsRepository.splitsFramesByLoadLevel = splitsFramesByLoadLevel
+        appStateClient.withLock { state in
+            sendDisplayedRunnerBundle(in: &state)
+        }
     }
 
     func updateCPULoad(percent: Double?) {
